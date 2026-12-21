@@ -312,18 +312,20 @@
     return pruneDailyLog(clean)
   }
 
-  // Basic strategy recommendation. Returns { action, text } where action is one of
-  // 'hit' | 'stand' | 'double' | 'split', or null without a dealer upcard.
+  // Basic strategy recommendation for this table: 6 decks, dealer stands on soft 17,
+  // double after split, late surrender. Returns { action, text } where action is one of
+  // 'hit' | 'stand' | 'double' | 'split' | 'surrender', or null without a dealer upcard.
   // `text` is the player-facing hint wording.
   function getBasicStrategy(cards, dealerUpcard, options = {}) {
     if (!dealerUpcard) return null
     const canSplit = options.canSplit === true
     const canDouble = options.canDouble === true
+    const canSurrender = options.canSurrender === true
     const pick = (action, text) => ({ action, text })
 
     const dealerValue = getCardNumericValue(dealerUpcard.rank)
     const values = cards.map((c) => getCardNumericValue(c.rank))
-    const total = getHandValue(cards).total
+    const { total, isSoft } = getHandValue(cards)
 
     if (canSplit) {
       const [a, b] = values
@@ -343,13 +345,15 @@
       if (a === 4 && b === 4)
         return [5, 6].includes(dealerValue) ? pick('split', 'Split 4s.') : pick('hit', 'Hit.')
       if (a <= 3 && b <= 3)
-        return [4, 5, 6, 7].includes(dealerValue)
-          ? pick('split', 'Split small pairs.')
-          : pick('hit', 'Hit.')
+        return dealerValue <= 7 ? pick('split', 'Split small pairs.') : pick('hit', 'Hit.')
     }
 
-    const hasAce = cards.some((c) => c.rank === 'A')
-    if (hasAce && cards.length === 2) {
+    if (canSurrender && !isSoft) {
+      if (total === 16 && dealerValue >= 9) return pick('surrender', 'Surrender.')
+      if (total === 15 && dealerValue === 10) return pick('surrender', 'Surrender.')
+    }
+
+    if (isSoft) {
       if (total >= 19) return pick('stand', 'Stand.')
       if (total === 18) {
         if ([3, 4, 5, 6].includes(dealerValue)) {
@@ -360,11 +364,11 @@
         if ([2, 7, 8].includes(dealerValue)) return pick('stand', 'Stand.')
         return pick('hit', 'Hit.')
       }
-      if (total <= 17) {
-        if ([4, 5, 6].includes(dealerValue) && canDouble)
-          return pick('double', 'Double if allowed, otherwise hit.')
-        return pick('hit', 'Hit.')
-      }
+      // Lowest dealer upcard worth doubling against, by soft total (soft 12 never doubles).
+      const doubleFrom = { 13: 5, 14: 5, 15: 4, 16: 4, 17: 3 }[total]
+      if (canDouble && doubleFrom && dealerValue >= doubleFrom && dealerValue <= 6)
+        return pick('double', 'Double if allowed, otherwise hit.')
+      return pick('hit', 'Hit.')
     }
 
     if (total >= 17) return pick('stand', 'Stand.')
@@ -372,7 +376,8 @@
       return dealerValue <= 6 ? pick('stand', 'Stand.') : pick('hit', 'Hit.')
     if (total === 12)
       return [4, 5, 6].includes(dealerValue) ? pick('stand', 'Stand.') : pick('hit', 'Hit.')
-    if (total === 11 && canDouble) return pick('double', 'Double if allowed, otherwise hit.')
+    if (total === 11 && dealerValue <= 10 && canDouble)
+      return pick('double', 'Double if allowed, otherwise hit.')
     if (total === 10 && dealerValue <= 9 && canDouble)
       return pick('double', 'Double if allowed, otherwise hit.')
     if (total === 9 && [3, 4, 5, 6].includes(dealerValue) && canDouble)

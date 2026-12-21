@@ -797,6 +797,7 @@ function surrender() {
     return
   }
 
+  recordDecision(hand, 'surrender')
   hand.surrendered = true
   hand.finished = true
   round.hasTakenAction = true
@@ -1442,6 +1443,7 @@ function getStrategyFor(hand) {
   return Core.getBasicStrategy(hand.cards, round.dealerHand[0], {
     canSplit: canSplit(hand),
     canDouble: canDouble(hand),
+    canSurrender: canSurrender(hand),
   })
 }
 

@@ -433,3 +433,49 @@ test('formatAccuracy shows a dash until something was graded', () => {
   assert.equal(Core.formatAccuracy({ graded: 0, optimal: 0 }), '-')
   assert.equal(Core.formatAccuracy({ graded: 8, optimal: 7 }), '88% (7/8)')
 })
+
+// Chart: 6 decks, dealer stands on soft 17, double after split, late surrender.
+test('getBasicStrategy: multi-card soft hands use the soft chart', () => {
+  const soft16 = [card('A'), card('2'), card('3')]
+  assert.equal(Core.getBasicStrategy(soft16, card('5'), neither).action, 'hit')
+  const soft18 = [card('A'), card('3'), card('4')]
+  assert.equal(Core.getBasicStrategy(soft18, card('10'), neither).action, 'hit')
+  assert.equal(Core.getBasicStrategy(soft18, card('7'), neither).action, 'stand')
+})
+
+test('getBasicStrategy: soft doubles follow the per-total ranges', () => {
+  const plan = (cards, up) => Core.getBasicStrategy(cards, card(up), both).action
+  assert.equal(plan([card('A'), card('2')], '4'), 'hit')
+  assert.equal(plan([card('A'), card('2')], '5'), 'double')
+  assert.equal(plan([card('A'), card('4')], '4'), 'double')
+  assert.equal(plan([card('A'), card('6')], '3'), 'double')
+  assert.equal(plan([card('A'), card('6')], '2'), 'hit')
+  const twoAces = [card('A'), card('A')]
+  assert.equal(Core.getBasicStrategy(twoAces, card('5'), { canDouble: true }).action, 'hit')
+})
+
+test('getBasicStrategy: small pairs split against 2 and 3 when doubling after split', () => {
+  assert.equal(Core.getBasicStrategy([card('2'), card('2')], card('2'), both).action, 'split')
+  assert.equal(Core.getBasicStrategy([card('3'), card('3')], card('3'), both).action, 'split')
+  assert.equal(Core.getBasicStrategy([card('3'), card('3')], card('8'), both).action, 'hit')
+})
+
+test('getBasicStrategy: 11 against an ace hits', () => {
+  assert.equal(Core.getBasicStrategy([card('6'), card('5')], card('A'), both).action, 'hit')
+  assert.equal(Core.getBasicStrategy([card('6'), card('5')], card('10'), both).action, 'double')
+})
+
+test('getBasicStrategy: recommends late surrender only when surrender is allowed', () => {
+  const hard16 = [card('10'), card('6')]
+  const hard15 = [card('10'), card('5')]
+  const canSurrender = { canSurrender: true }
+  assert.equal(Core.getBasicStrategy(hard16, card('9'), canSurrender).action, 'surrender')
+  assert.equal(Core.getBasicStrategy(hard16, card('A'), canSurrender).action, 'surrender')
+  assert.equal(Core.getBasicStrategy(hard15, card('10'), canSurrender).action, 'surrender')
+  assert.equal(Core.getBasicStrategy(hard15, card('9'), canSurrender).action, 'hit')
+  assert.equal(Core.getBasicStrategy(hard16, card('10'), neither).action, 'hit')
+  assert.equal(
+    Core.getBasicStrategy([card('8'), card('8')], card('10'), { ...both, ...canSurrender }).action,
+    'split'
+  )
+})
