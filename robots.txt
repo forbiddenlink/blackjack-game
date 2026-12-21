@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://blackjack-game-wine.vercel.app/sitemap.xml
