@@ -323,7 +323,7 @@ function bindEvents() {
 
 function handleKeyboardShortcuts(event) {
   // Leave browser/OS shortcuts (Cmd+R, Ctrl+S) alone, and play a held key once.
-  if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.repeat) {
     return
   }
 
@@ -1101,8 +1101,11 @@ function renderAll() {
 
 // Read by posthog.js before it loads, so it lives outside the game save.
 const ANALYTICS_OPT_OUT_KEY = 'blackjackStudio.analyticsOptOut'
+// The choice made on this page, so the toggle holds it even when storage is blocked.
+let analyticsChoice = null
 
 function isAnalyticsEnabled() {
+  if (analyticsChoice !== null) return analyticsChoice
   try {
     return localStorage.getItem(ANALYTICS_OPT_OUT_KEY) !== '1'
   } catch {
@@ -1111,6 +1114,7 @@ function isAnalyticsEnabled() {
 }
 
 function setAnalyticsEnabled(enabled) {
+  analyticsChoice = enabled
   try {
     if (enabled) {
       localStorage.removeItem(ANALYTICS_OPT_OUT_KEY)
@@ -1123,8 +1127,13 @@ function setAnalyticsEnabled(enabled) {
 
   const posthog = window.posthog
   if (posthog) {
-    if (enabled) posthog.opt_in_capturing()
-    else posthog.opt_out_capturing()
+    if (enabled) {
+      // Queued until the SDK loads, which clears any opt-out PostHog persisted.
+      posthog.opt_in_capturing()
+      window.loadPosthog?.()
+    } else {
+      posthog.opt_out_capturing()
+    }
   }
 }
 

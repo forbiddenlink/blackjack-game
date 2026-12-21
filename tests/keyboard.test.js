@@ -61,6 +61,7 @@ test('browser and OS shortcuts with modifier keys do not play a move', () => {
   assert.deepEqual([...a.press('r', { metaKey: true })], [])
   assert.deepEqual([...a.press('s', { ctrlKey: true })], [])
   assert.deepEqual([...a.press('h', { altKey: true })], [])
+  assert.deepEqual([...a.press('U', { shiftKey: true })], [])
 })
 
 test('holding a key down plays the move once, not on every auto-repeat', () => {

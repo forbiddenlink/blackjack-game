@@ -60,9 +60,16 @@ posthogQueue.init(POSTHOG_TOKEN, {
 })
 posthogQueue.register({ app: POSTHOG_APP })
 
-if (!analyticsOptedOut()) {
+let posthogScriptAdded = false
+
+// Also called by the settings toggle when a player opts back in after a reload.
+window.loadPosthog = () => {
+  if (posthogScriptAdded) return
+  posthogScriptAdded = true
   const script = document.createElement('script')
   script.async = true
   script.src = POSTHOG_SCRIPT_SRC
   document.head.appendChild(script)
 }
+
+if (!analyticsOptedOut()) window.loadPosthog()
