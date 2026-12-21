@@ -317,6 +317,11 @@ function bindEvents() {
 }
 
 function handleKeyboardShortcuts(event) {
+  // Leave browser/OS shortcuts (Cmd+R, Ctrl+S) alone, and play a held key once.
+  if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) {
+    return
+  }
+
   const target = event.target
   if (target instanceof HTMLElement) {
     const tag = target.tagName.toLowerCase()
@@ -331,6 +336,7 @@ function handleKeyboardShortcuts(event) {
   if (key === 'd' && !elements['double-btn'].disabled) doubleDown()
   if (key === 'p' && !elements['split-btn'].disabled) split()
   if (key === 'i' && !elements['insurance-btn'].disabled) takeInsurance()
+  if (key === 'u' && !elements['surrender-btn'].disabled) surrender()
   if (key === 'r' && !elements['start-btn'].disabled) startRound()
   if (key === 'c') toggleDailyChallenge()
 }
