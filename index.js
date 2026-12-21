@@ -232,6 +232,7 @@ function cacheElements() {
     'surrender-btn',
     'sound-toggle',
     'hints-toggle',
+    'analytics-toggle',
     'challenge-panel',
     'challenge-seed',
     'challenge-status',
@@ -298,6 +299,10 @@ function bindEvents() {
     player.settings.hints = event.target.checked
     updateHint()
     saveGame()
+  })
+
+  elements['analytics-toggle'].addEventListener('change', (event) => {
+    setAnalyticsEnabled(event.target.checked)
   })
 
   elements['clear-history-btn'].addEventListener('click', () => {
@@ -1091,6 +1096,36 @@ function renderAll() {
   updateHint()
   elements['sound-toggle'].checked = !!player.settings.sound
   elements['hints-toggle'].checked = !!player.settings.hints
+  elements['analytics-toggle'].checked = isAnalyticsEnabled()
+}
+
+// Read by posthog.js before it loads, so it lives outside the game save.
+const ANALYTICS_OPT_OUT_KEY = 'blackjackStudio.analyticsOptOut'
+
+function isAnalyticsEnabled() {
+  try {
+    return localStorage.getItem(ANALYTICS_OPT_OUT_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
+function setAnalyticsEnabled(enabled) {
+  try {
+    if (enabled) {
+      localStorage.removeItem(ANALYTICS_OPT_OUT_KEY)
+    } else {
+      localStorage.setItem(ANALYTICS_OPT_OUT_KEY, '1')
+    }
+  } catch {
+    // Storage blocked: the choice still applies to this page via PostHog below.
+  }
+
+  const posthog = window.posthog
+  if (posthog) {
+    if (enabled) posthog.opt_in_capturing()
+    else posthog.opt_out_capturing()
+  }
 }
 
 function renderChallenge() {
