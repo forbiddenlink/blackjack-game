@@ -232,6 +232,7 @@ function cacheElements() {
     'surrender-btn',
     'sound-toggle',
     'hints-toggle',
+    'analytics-toggle',
     'challenge-panel',
     'challenge-seed',
     'challenge-status',
@@ -300,6 +301,10 @@ function bindEvents() {
     saveGame()
   })
 
+  elements['analytics-toggle'].addEventListener('change', (event) => {
+    setAnalyticsEnabled(event.target.checked)
+  })
+
   elements['clear-history-btn'].addEventListener('click', () => {
     if (!history.length) {
       return
@@ -317,6 +322,11 @@ function bindEvents() {
 }
 
 function handleKeyboardShortcuts(event) {
+  // Leave browser/OS shortcuts (Cmd+R, Ctrl+S) alone, and play a held key once.
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.repeat) {
+    return
+  }
+
   const target = event.target
   if (target instanceof HTMLElement) {
     const tag = target.tagName.toLowerCase()
@@ -331,6 +341,7 @@ function handleKeyboardShortcuts(event) {
   if (key === 'd' && !elements['double-btn'].disabled) doubleDown()
   if (key === 'p' && !elements['split-btn'].disabled) split()
   if (key === 'i' && !elements['insurance-btn'].disabled) takeInsurance()
+  if (key === 'u' && !elements['surrender-btn'].disabled) surrender()
   if (key === 'r' && !elements['start-btn'].disabled) startRound()
   if (key === 'c') toggleDailyChallenge()
 }
@@ -797,6 +808,7 @@ function surrender() {
     return
   }
 
+  recordDecision(hand, 'surrender')
   hand.surrendered = true
   hand.finished = true
   round.hasTakenAction = true
@@ -1084,6 +1096,45 @@ function renderAll() {
   updateHint()
   elements['sound-toggle'].checked = !!player.settings.sound
   elements['hints-toggle'].checked = !!player.settings.hints
+  elements['analytics-toggle'].checked = isAnalyticsEnabled()
+}
+
+// Read by posthog.js before it loads, so it lives outside the game save.
+const ANALYTICS_OPT_OUT_KEY = 'blackjackStudio.analyticsOptOut'
+// The choice made on this page, so the toggle holds it even when storage is blocked.
+let analyticsChoice = null
+
+function isAnalyticsEnabled() {
+  if (analyticsChoice !== null) return analyticsChoice
+  try {
+    return localStorage.getItem(ANALYTICS_OPT_OUT_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
+function setAnalyticsEnabled(enabled) {
+  analyticsChoice = enabled
+  try {
+    if (enabled) {
+      localStorage.removeItem(ANALYTICS_OPT_OUT_KEY)
+    } else {
+      localStorage.setItem(ANALYTICS_OPT_OUT_KEY, '1')
+    }
+  } catch {
+    // Storage blocked: the choice still applies to this page via PostHog below.
+  }
+
+  const posthog = window.posthog
+  if (posthog) {
+    if (enabled) {
+      // Queued until the SDK loads, which clears any opt-out PostHog persisted.
+      posthog.opt_in_capturing()
+      window.loadPosthog?.()
+    } else {
+      posthog.opt_out_capturing()
+    }
+  }
 }
 
 function renderChallenge() {
@@ -1442,6 +1493,7 @@ function getStrategyFor(hand) {
   return Core.getBasicStrategy(hand.cards, round.dealerHand[0], {
     canSplit: canSplit(hand),
     canDouble: canDouble(hand),
+    canSurrender: canSurrender(hand),
   })
 }
 

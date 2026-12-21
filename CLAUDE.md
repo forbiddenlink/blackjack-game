@@ -42,7 +42,8 @@ no framework, no build step.
 - Actions: Hit, Stand, Double, Split (up to 4 hands, split aces get one card only), Insurance,
   Surrender.
 - Dealer stands on all 17s. Blackjack pays 3:2.
-- Keyboard shortcuts: `H`, `S`, `D`, `P`, `I`, `R`.
+- Keyboard shortcuts: `H` hit, `S` stand, `D` double, `P` split, `I` insurance, `U` surrender,
+  `R` deal, `C` Daily Challenge. Shortcuts ignore modifier keys and key auto-repeat.
 - Persistence (profile, stats, achievements, history) uses `localStorage`, no backend. An in-progress round
   (and a standard shoe, or a daily shoe's `drawn` count) is saved after every action and resumed on reload.
 - Daily Challenge: one attempt per local date (`dailyLog`), 20 rounds, ending early still uses the day.
