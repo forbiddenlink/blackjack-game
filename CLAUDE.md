@@ -15,7 +15,7 @@ no framework, no build step.
 
 - `pnpm start` - serves the static files (`http-server -c-1 .`) at `http://127.0.0.1:8080`
 - `pnpm test` - runs `tests/*.test.js` via `node --test`, then syntax-checks
-  `blackjack-core.js`, `index.js`, and `posthog.js` with `node --check`
+  `blackjack-core.js`, `index.js`, `posthog.js`, and `sentry.js` with `node --check`
 - `pnpm run test:watch` - watch mode
 - `pnpm run build` - no-op (static project, prints a message)
 - `pnpm run check` - biome check + test + build
@@ -30,6 +30,7 @@ no framework, no build step.
   so it can be unit tested without a DOM
 - `cards.js` - inline-SVG card faces and chip stacks (`window.TableArt`), no external assets
 - `index.css` - visual system and responsive layout
+- `sentry.js` - Sentry error reporting (public client key, not a secret)
 - `posthog.js` - PostHog analytics init (client-side project token, not a secret)
 - `sounds/` - game sound effects
 - `tests/blackjack-core.test.js` - unit tests for the core logic
