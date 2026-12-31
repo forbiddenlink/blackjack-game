@@ -322,6 +322,11 @@ button {
     opacity 0.2s ease;
 }
 
+.game-controls button {
+  padding-inline: 4px;
+  font-size: 0.875rem;
+}
+
 button:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 8px 18px rgba(6, 16, 26, 0.35);
